@@ -2,7 +2,7 @@
 from src.cadastro import adicionar_url
 from src.historico import Historico
 from src.urls import carregar_urls, normalizar, validar_formato
-
+from src.arvore import ArvoreWeb
 CAMINHO_URLS = "dados/urls.txt"
 
 COMANDOS_DISPONIVEIS = "#back, #sair, #showhist, #add <url>"
@@ -26,7 +26,10 @@ class Navegador:
         self._caminho_urls = caminho_urls
         self._historico = Historico()
         self._home = None         
-
+        self._arvore = ArvoreWeb()
+        
+        for url in sorted(banco):
+          self._arvore.inserir(url)
     def obter_home(self):
         return self._home
 
@@ -43,7 +46,7 @@ class Navegador:
             print("Exemplos válidos: www.ifpb.edu.br ou http://example.com/register")
             return False
 
-        if url not in self._banco:
+        if self._arvore.buscar(url) is None:
             print(f"Página não encontrada (404): '{url}'.")
             print("Use #add <url> para cadastrá-la.")
             return False
@@ -105,10 +108,9 @@ class Navegador:
             return self._executar_comando(entrada)
 
         if entrada.startswith("/"):
-            print("A navegação por páginas internas (/pagina) será feita no Checkpoint 2.")
-            print("Por enquanto, digite a URL completa.")
-            return True
-
+          nova_url = self._home + entrada
+          self.visitar(nova_url)
+          return True
         self.visitar(entrada)
         return True
 
@@ -142,6 +144,9 @@ class Navegador:
         print("-" * 60)
         print(f"Histórico de Visitas: {formatar_lista(self._historico.como_lista())}")
         print(f"Home: {home}")
+        if self._home is not None:
+          links = self._arvore.links(self._home)
+          print(f"Links internos: {formatar_lista(links)}")
         print("Digite a url ou #back para retornar à última página visitada.")
 
     def rodar(self):
